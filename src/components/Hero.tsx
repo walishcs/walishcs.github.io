@@ -67,7 +67,14 @@ export function Hero({
       </VStack>
       {portrait ? (
         <figure className="hero-portrait">
-          <img src={portrait} alt={portraitAlt} />
+          <img
+            src={portrait}
+            alt={portraitAlt}
+            width={576}
+            height={576}
+            fetchPriority="high"
+            decoding="async"
+          />
         </figure>
       ) : null}
     </section>

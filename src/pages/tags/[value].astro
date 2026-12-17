@@ -43,5 +43,5 @@ const description = `Blog posts tagged “${tag.label}”.`;
     title={`Tag: ${tag.label}`}
     description={description}
   />
-  <BlogDirectory posts={posts} tags={tags} activeTag={tag.label} client:load />
+  <BlogDirectory posts={posts} tags={tags} activeTag={tag.label} client:idle />
 </BaseLayout>

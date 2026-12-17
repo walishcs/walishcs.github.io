@@ -3,14 +3,50 @@ import { Link } from '@astryxdesign/core/Link';
 import { MobileNav } from '@astryxdesign/core/MobileNav';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-interface NavigationItem {
+export interface NavigationItem {
   href: string;
   label: string;
   isCurrent: boolean;
 }
 
-export function MobileNavigation({ items }: { items: NavigationItem[] }) {
-  const [isOpen, setIsOpen] = useState(false);
+export interface MobileNavigationHandle {
+  open(): void;
+  close(): void;
+}
+
+export interface MobileNavigationProps {
+  items: NavigationItem[];
+  initialOpen?: boolean;
+  renderTrigger?: boolean;
+  onControllerReady?: (handle: MobileNavigationHandle) => void;
+  onOpenStateChange?: (isOpen: boolean) => void;
+}
+
+let cachedMediumDurationMs: number | null = null;
+
+function getMediumDurationMs(): number {
+  if (cachedMediumDurationMs !== null) return cachedMediumDurationMs;
+  const themeRoot = document.querySelector<HTMLElement>('[data-astryx-theme]');
+  const durationToken = getComputedStyle(themeRoot ?? document.documentElement)
+    .getPropertyValue('--duration-medium')
+    .trim();
+  const durationValue = Number.parseFloat(durationToken);
+  const duration =
+    durationToken.endsWith('s') && !durationToken.endsWith('ms')
+      ? durationValue * 1000
+      : durationValue;
+  cachedMediumDurationMs = Number.isFinite(duration) ? duration : 300;
+  return cachedMediumDurationMs;
+}
+
+export function MobileNavigation({
+  items,
+  initialOpen = false,
+  renderTrigger = true,
+  onControllerReady,
+  onOpenStateChange,
+}: MobileNavigationProps) {
+  const [isOpen, setIsOpen] = useState(initialOpen);
   const [isClosing, setIsClosing] = useState(false);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout>>(null);
 
@@ -24,19 +60,6 @@ export function MobileNavigation({ items }: { items: NavigationItem[] }) {
   const closeNavigation = useCallback(() => {
     if (!isOpen || isClosing) return;
     setIsClosing(true);
-    const themeRoot = document.querySelector<HTMLElement>(
-      '[data-astryx-theme]',
-    );
-    const durationToken = getComputedStyle(
-      themeRoot ?? document.documentElement,
-    )
-      .getPropertyValue('--duration-medium')
-      .trim();
-    const durationValue = Number.parseFloat(durationToken);
-    const duration =
-      durationToken.endsWith('s') && !durationToken.endsWith('ms')
-        ? durationValue * 1000
-        : durationValue;
     closeTimerRef.current = setTimeout(
       () => {
         setIsOpen(false);
@@ -46,11 +69,20 @@ export function MobileNavigation({ items }: { items: NavigationItem[] }) {
       },
       window.matchMedia('(prefers-reduced-motion: reduce)').matches
         ? 0
-        : Number.isFinite(duration)
-          ? duration
-          : 300,
+        : getMediumDurationMs(),
     );
   }, [isClosing, isOpen]);
+
+  useEffect(() => {
+    onOpenStateChange?.(isOpen);
+  }, [isOpen, onOpenStateChange]);
+
+  useEffect(() => {
+    onControllerReady?.({
+      open: openNavigation,
+      close: closeNavigation,
+    });
+  }, [closeNavigation, onControllerReady, openNavigation]);
 
   useEffect(
     () => () => {
@@ -58,6 +90,37 @@ export function MobileNavigation({ items }: { items: NavigationItem[] }) {
     },
     [],
   );
+
+  const nav = (
+    <MobileNav
+      className={isClosing ? 'mobile-nav-exit' : 'mobile-nav-enter'}
+      isOpen={isOpen}
+      onOpenChange={(open) => (open ? openNavigation() : closeNavigation())}
+      header="Navigation"
+      side="end"
+    >
+      <nav aria-label="Mobile primary navigation">
+        <ul className="mobile-nav-list">
+          {items.map((item) => (
+            <li key={item.href}>
+              <Link
+                className="site-link mobile-nav-link"
+                href={item.href}
+                color="inherit"
+                isStandalone
+                aria-current={item.isCurrent ? 'page' : undefined}
+                onClick={closeNavigation}
+              >
+                {item.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </MobileNav>
+  );
+
+  if (!renderTrigger) return nav;
 
   return (
     <section className="mobile-navigation" aria-label="Mobile navigation">
@@ -86,32 +149,7 @@ export function MobileNavigation({ items }: { items: NavigationItem[] }) {
         onClick={openNavigation}
         isIconOnly
       />
-      <MobileNav
-        className={isClosing ? 'mobile-nav-exit' : 'mobile-nav-enter'}
-        isOpen={isOpen}
-        onOpenChange={(open) => (open ? openNavigation() : closeNavigation())}
-        header="Navigation"
-        side="end"
-      >
-        <nav aria-label="Mobile primary navigation">
-          <ul className="mobile-nav-list">
-            {items.map((item) => (
-              <li key={item.href}>
-                <Link
-                  className="site-link mobile-nav-link"
-                  href={item.href}
-                  color="inherit"
-                  isStandalone
-                  aria-current={item.isCurrent ? 'page' : undefined}
-                  onClick={closeNavigation}
-                >
-                  {item.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      </MobileNav>
+      {nav}
     </section>
   );
 }

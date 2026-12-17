@@ -74,7 +74,13 @@ const jsonLd = {
       </header>
       {
         post.data.cover && (
-          <img class="detail-cover" src={post.data.cover} alt="" />
+          <img
+            class="detail-cover"
+            src={post.data.cover}
+            alt=""
+            fetchpriority="high"
+            decoding="async"
+          />
         )
       }
       <section id={contentId} aria-label="Article body">
@@ -85,7 +91,11 @@ const jsonLd = {
     {
       hasOutline && (
         <aside class="blog-outline-panel" data-pagefind-ignore>
-          <BlogOutline body={body} contentId={contentId} client:load />
+          <BlogOutline
+            body={body}
+            contentId={contentId}
+            client:media="(min-width: 68.0625rem)"
+          />
         </aside>
       )
     }

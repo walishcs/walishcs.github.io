@@ -28,7 +28,7 @@ const posts = (await getPublishedPosts()).map((entry) => ({
   />
   {
     posts.length ? (
-      <BlogDirectory posts={posts} tags={getBlogTags(posts)} client:load />
+      <BlogDirectory posts={posts} tags={getBlogTags(posts)} client:idle />
     ) : (
       <EmptyState
         title="No published posts yet"

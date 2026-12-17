@@ -18,6 +18,12 @@ import {
   type BlogTag,
 } from '../lib/blog-directory';
 
+const monthLabelFormatter = new Intl.DateTimeFormat('en', {
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
 export function BlogDirectory({
   posts,
   tags,
@@ -38,11 +44,7 @@ export function BlogDirectory({
   const visibleTags = useMemo(() => searchBlogTags(tags, query), [tags, query]);
   const maximum = Math.max(1, ...tags.map((tag) => tag.count));
   const monthLabel = month
-    ? new Intl.DateTimeFormat('en', {
-        month: 'long',
-        year: 'numeric',
-        timeZone: 'UTC',
-      }).format(new Date(`${month}-01T00:00:00Z`))
+    ? monthLabelFormatter.format(new Date(`${month}-01T00:00:00Z`))
     : 'All posts';
 
   const navigation = (location: string) => (

@@ -157,7 +157,7 @@ const secondary =
         <div class="section-heading">
           <h2 id="latest-news">News</h2>
         </div>
-        {news.length ? (
+        {news.length > 5 ? (
           <NewsFeed
             items={news.map((entry) => ({
               id: entry.id,
@@ -166,7 +166,17 @@ const secondary =
               summary: entry.data.summary,
               url: entry.data.url,
             }))}
-            client:load
+            client:visible
+          />
+        ) : news.length ? (
+          <NewsFeed
+            items={news.map((entry) => ({
+              id: entry.id,
+              title: entry.data.title,
+              date: entry.data.date,
+              summary: entry.data.summary,
+              url: entry.data.url,
+            }))}
           />
         ) : (
           <EmptyState

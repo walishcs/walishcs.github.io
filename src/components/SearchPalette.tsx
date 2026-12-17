@@ -24,8 +24,22 @@ function loadPagefind() {
   return pagefindRuntime;
 }
 
-export function SearchPalette() {
-  const [isOpen, setIsOpen] = useState(false);
+export interface SearchPaletteHandle {
+  open(): void;
+}
+
+export interface SearchPaletteProps {
+  initialOpen?: boolean;
+  renderTrigger?: boolean;
+  onControllerReady?: (handle: SearchPaletteHandle) => void;
+}
+
+export function SearchPalette({
+  initialOpen = false,
+  renderTrigger = true,
+  onControllerReady,
+}: SearchPaletteProps) {
+  const [isOpen, setIsOpen] = useState(initialOpen);
   const [isUnavailable, setIsUnavailable] = useState(false);
 
   const searchController = useMemo(
@@ -50,6 +64,17 @@ export function SearchPalette() {
   );
 
   useEffect(() => {
+    if (initialOpen) prepareSearch();
+  }, [initialOpen, prepareSearch]);
+
+  useEffect(() => {
+    onControllerReady?.({
+      open: () => handleOpenChange(true),
+    });
+  }, [handleOpenChange, onControllerReady]);
+
+  useEffect(() => {
+    if (!renderTrigger) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
@@ -59,7 +84,41 @@ export function SearchPalette() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleOpenChange]);
+  }, [handleOpenChange, renderTrigger]);
+
+  const palette = (
+    <CommandPalette
+      isOpen={isOpen}
+      onOpenChange={handleOpenChange}
+      searchSource={searchController.source}
+      input={
+        <CommandPaletteInput
+          label="Search the site"
+          placeholder="Search publications, talks, posts, and pages…"
+          endContent={<Kbd keys="mod+k" />}
+        />
+      }
+      footer={<CommandPaletteFooter />}
+      onValueChange={(url) => window.location.assign(url)}
+      renderItem={(item) => (
+        <span className="site-search-result">
+          <strong>{item.label}</strong>
+          {item.auxiliaryData?.excerpt && (
+            <span>{item.auxiliaryData.excerpt}</span>
+          )}
+        </span>
+      )}
+      emptyBootstrapText="Type to search the site"
+      emptySearchText={
+        isUnavailable
+          ? 'Search is available after running a production build.'
+          : 'No matching pages found'
+      }
+      label="Site search"
+    />
+  );
+
+  if (!renderTrigger) return palette;
 
   return (
     <section className="site-search" aria-label="Site search">
@@ -89,35 +148,7 @@ export function SearchPalette() {
         onPointerEnter={prepareSearch}
         onClick={() => handleOpenChange(true)}
       />
-      <CommandPalette
-        isOpen={isOpen}
-        onOpenChange={handleOpenChange}
-        searchSource={searchController.source}
-        input={
-          <CommandPaletteInput
-            label="Search the site"
-            placeholder="Search publications, talks, posts, and pages…"
-            endContent={<Kbd keys="mod+k" />}
-          />
-        }
-        footer={<CommandPaletteFooter />}
-        onValueChange={(url) => window.location.assign(url)}
-        renderItem={(item) => (
-          <span className="site-search-result">
-            <strong>{item.label}</strong>
-            {item.auxiliaryData?.excerpt && (
-              <span>{item.auxiliaryData.excerpt}</span>
-            )}
-          </span>
-        )}
-        emptyBootstrapText="Type to search the site"
-        emptySearchText={
-          isUnavailable
-            ? 'Search is available after running a production build.'
-            : 'No matching pages found'
-        }
-        label="Site search"
-      />
+      {palette}
     </section>
   );
 }

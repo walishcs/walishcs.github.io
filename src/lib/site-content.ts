@@ -4,6 +4,9 @@ import { isPdfPath } from './cv';
 import { DEFAULT_SITE_THEME } from './site-theme-options';
 
 const reader = createReader(process.cwd(), keystaticConfig);
+const shouldCache =
+  import.meta.env.PROD &&
+  (typeof process === 'undefined' || process.env.VITEST !== 'true');
 
 export const defaultSiteSettings = {
   name: 'Academic Portfolio',
@@ -61,22 +64,22 @@ export const defaultCv = {
   externalUrl: '',
 };
 
-export async function getSiteSettings() {
+async function readSiteSettings() {
   return {
     ...defaultSiteSettings,
     ...((await reader.singletons.siteSettings.read()) ?? {}),
   };
 }
 
-export async function getHomeContent() {
+async function readHomeContent() {
   return (await reader.singletons.home.read()) ?? defaultHome;
 }
 
-export async function getAboutContent() {
+async function readAboutContent() {
   return (await reader.singletons.about.read()) ?? defaultAbout;
 }
 
-export async function getCvContent() {
+async function readCvContent() {
   const content = await reader.singletons.cv.read();
 
   return {
@@ -84,4 +87,29 @@ export async function getCvContent() {
     ...(content ?? {}),
     pdf: isPdfPath(content?.pdf) ? content.pdf : null,
   };
+}
+
+let cachedSiteSettings: ReturnType<typeof readSiteSettings> | null = null;
+let cachedHomeContent: ReturnType<typeof readHomeContent> | null = null;
+let cachedAboutContent: ReturnType<typeof readAboutContent> | null = null;
+let cachedCvContent: ReturnType<typeof readCvContent> | null = null;
+
+export function getSiteSettings() {
+  if (!shouldCache) return readSiteSettings();
+  return (cachedSiteSettings ??= readSiteSettings());
+}
+
+export function getHomeContent() {
+  if (!shouldCache) return readHomeContent();
+  return (cachedHomeContent ??= readHomeContent());
+}
+
+export function getAboutContent() {
+  if (!shouldCache) return readAboutContent();
+  return (cachedAboutContent ??= readAboutContent());
+}
+
+export function getCvContent() {
+  if (!shouldCache) return readCvContent();
+  return (cachedCvContent ??= readCvContent());
 }

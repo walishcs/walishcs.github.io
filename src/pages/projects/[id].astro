@@ -60,7 +60,13 @@ const dateRange = formatDateRange(project.data.startDate, project.data.endDate);
     </header>
     {
       project.data.cover && (
-        <img class="detail-cover" src={project.data.cover} alt="" />
+        <img
+          class="detail-cover"
+          src={project.data.cover}
+          alt=""
+          fetchpriority="high"
+          decoding="async"
+        />
       )
     }
     <div class="prose"><Content /></div>

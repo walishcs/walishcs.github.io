@@ -1,20 +1,14 @@
 ---
 import { ThemeRoot } from '@/components/ThemeRoot';
-import { MobileNavigation } from '@/components/MobileNavigation';
-import { SearchPalette } from '@/components/SearchPalette';
 import GoogleAnalytics from '@/components/GoogleAnalytics.astro';
+import { getBuildDateMetadata } from '@/lib/format';
 import { normalizeGoogleAnalyticsMeasurementId } from '@/lib/google-analytics';
 import { getSiteSettings } from '@/lib/site-content';
+import { getGoogleFontsHref } from '@/lib/site-theme-options';
 import type { TransitionDirectionalAnimations } from 'astro';
 import { ClientRouter } from 'astro:transitions';
 import { Link } from '@astryxdesign/core/Link';
-import '@astryxdesign/core/reset.css';
-import '@astryxdesign/core/astryx.css';
-import '@astryxdesign/theme-chocolate/theme.css';
-import '@astryxdesign/theme-matcha/theme.css';
-import '@astryxdesign/theme-neutral/theme.css';
-import '@astryxdesign/theme-stone/theme.css';
-import '@/styles/global.css';
+import '@/styles/site-styles';
 
 interface Props {
   title?: string;
@@ -43,6 +37,7 @@ const {
   searchCategory,
 } = Astro.props;
 const pageTitle = title ? `${title} · ${settings.name}` : settings.name;
+const googleFontsHref = getGoogleFontsHref(settings.theme);
 const googleAnalyticsMeasurementId = import.meta.env.PROD
   ? normalizeGoogleAnalyticsMeasurementId(settings.googleAnalyticsMeasurementId)
   : null;
@@ -51,25 +46,7 @@ const socialImage = image
   ? new URL(image, Astro.site ?? Astro.url.origin).href
   : undefined;
 const currentPath = Astro.url.pathname;
-const copyrightStartYear = 2026;
-const buildDateParts = new Intl.DateTimeFormat('en-US', {
-  timeZone: 'Asia/Taipei',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-})
-  .formatToParts(new Date())
-  .reduce<Record<string, string>>((parts, part) => {
-    if (part.type !== 'literal') parts[part.type] = part.value;
-    return parts;
-  }, {});
-const buildYear = Number(buildDateParts.year);
-const copyrightYears =
-  buildYear > copyrightStartYear
-    ? `${copyrightStartYear}–${buildYear}`
-    : `${copyrightStartYear}`;
-const lastUpdated = `${buildDateParts.year}/${buildDateParts.month}/${buildDateParts.day}`;
-const lastUpdatedIso = `${buildDateParts.year}-${buildDateParts.month}-${buildDateParts.day}`;
+const { copyrightYears, lastUpdated, lastUpdatedIso } = getBuildDateMetadata();
 const navItems = [
   { href: '/', label: 'Home', isVisible: true },
   {
@@ -194,8 +171,11 @@ const pageTransition: TransitionDirectionalAnimations = {
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700&family=TASA+Explorer:wght@800&display=swap"
+      href={googleFontsHref}
+      media="print"
+      data-async-stylesheet
     />
+    <noscript><link rel="stylesheet" href={googleFontsHref} /></noscript>
     <meta property="og:type" content="website" />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
@@ -214,6 +194,14 @@ const pageTransition: TransitionDirectionalAnimations = {
     <ClientRouter />
     <script is:inline>
       (() => {
+        const fontSheet = document.querySelector('link[data-async-stylesheet]');
+        if (fontSheet) {
+          const activate = () => {
+            fontSheet.media = 'all';
+          };
+          if (fontSheet.sheet) activate();
+          else fontSheet.addEventListener('load', activate, { once: true });
+        }
         try {
           const mode = localStorage.getItem('theme-mode');
           if (mode === 'light' || mode === 'dark')
@@ -272,7 +260,33 @@ const pageTransition: TransitionDirectionalAnimations = {
             class="header-actions"
             aria-label="Display and navigation controls"
           >
-            <SearchPalette client:load />
+            <section class="site-search" aria-label="Site search">
+              <button
+                class="header-icon-button"
+                type="button"
+                data-search-trigger
+                aria-label="Search site"
+                title="Search site (⌘/Ctrl K)"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  class="site-search-icon"
+                  aria-hidden="true"
+                >
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <path d="m21 21-4.3-4.3"></path>
+                </svg>
+              </button>
+              <span data-search-mount></span>
+            </section>
             <button
               class="theme-toggle"
               type="button"
@@ -325,7 +339,33 @@ const pageTransition: TransitionDirectionalAnimations = {
                 <path d="m19.07 4.93-1.41 1.41"></path>
               </svg>
             </button>
-            <MobileNavigation items={navItems} client:only="react" />
+            <section class="mobile-navigation" aria-label="Mobile navigation">
+              <button
+                class="header-icon-button mobile-menu-toggle"
+                type="button"
+                data-mobile-nav-trigger
+                aria-label="Open navigation"
+                aria-expanded="false"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M4 6h16"></path>
+                  <path d="M4 12h16"></path>
+                  <path d="M4 18h16"></path>
+                </svg>
+              </button>
+              <span data-mobile-nav-mount></span>
+            </section>
           </aside>
         </div>
       </header>
@@ -421,117 +461,9 @@ const pageTransition: TransitionDirectionalAnimations = {
       </footer>
     </ThemeRoot>
     <script>
-      type ThemeMode = 'system' | 'light' | 'dark';
+      import { initializeHeaderControls } from '@/lib/header-overlays';
 
-      const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
-      const isMode = (value: string | null): value is ThemeMode =>
-        value === 'system' || value === 'light' || value === 'dark';
-      let preference: ThemeMode = 'system';
-      let themeTransitionTimer: number | undefined;
-
-      function resolvedTheme(): 'light' | 'dark' {
-        if (preference !== 'system') return preference;
-        return systemTheme.matches ? 'dark' : 'light';
-      }
-
-      function applyThemeMode() {
-        if (preference === 'system')
-          document.documentElement.removeAttribute('data-theme');
-        else document.documentElement.dataset.theme = preference;
-
-        const targetTheme = resolvedTheme() === 'dark' ? 'light' : 'dark';
-        const label = `Switch to ${targetTheme} mode`;
-        const toggle = document.querySelector<HTMLButtonElement>(
-          '[data-theme-toggle]',
-        );
-        if (!toggle) return;
-
-        toggle.dataset.targetTheme = targetTheme;
-        toggle.setAttribute('aria-label', label);
-        toggle.title = label;
-
-        toggle
-          .querySelectorAll<SVGElement>('[data-theme-icon]')
-          .forEach((icon) => {
-            icon.dataset.active = String(
-              icon.dataset.themeIcon === targetTheme,
-            );
-          });
-      }
-
-      function applyThemeModeWithTransition() {
-        const reducedMotion = window.matchMedia(
-          '(prefers-reduced-motion: reduce)',
-        ).matches;
-        const themeRoot = document.querySelector<HTMLElement>(
-          '[data-astryx-theme]',
-        );
-        if (!themeRoot || reducedMotion) {
-          applyThemeMode();
-          return;
-        }
-
-        const root = document.documentElement;
-        root.classList.add('theme-transition');
-        void themeRoot.offsetWidth;
-        applyThemeMode();
-
-        if (themeTransitionTimer) window.clearTimeout(themeTransitionTimer);
-        const durationToken = getComputedStyle(themeRoot)
-          .getPropertyValue('--duration-medium-max')
-          .trim();
-        const durationValue = Number.parseFloat(durationToken);
-        const duration =
-          durationToken.endsWith('s') && !durationToken.endsWith('ms')
-            ? durationValue * 1000
-            : durationValue;
-        themeTransitionTimer = window.setTimeout(
-          () => {
-            root.classList.remove('theme-transition');
-            themeTransitionTimer = undefined;
-          },
-          Number.isFinite(duration) ? duration : 400,
-        );
-      }
-
-      function initializeThemeToggle() {
-        try {
-          const storedMode = window.localStorage.getItem('theme-mode');
-          if (isMode(storedMode)) preference = storedMode;
-        } catch {
-          // Storage may be unavailable in privacy-restricted browsing contexts.
-        }
-        applyThemeMode();
-
-        const toggle = document.querySelector<HTMLButtonElement>(
-          '[data-theme-toggle]',
-        );
-        if (!toggle || toggle.dataset.themeBound === 'true') return;
-        toggle.dataset.themeBound = 'true';
-        toggle.addEventListener('click', () => {
-          const targetTheme = toggle.dataset.targetTheme ?? null;
-          if (targetTheme !== 'light' && targetTheme !== 'dark') return;
-          preference = targetTheme;
-          applyThemeModeWithTransition();
-          try {
-            window.localStorage.setItem('theme-mode', preference);
-          } catch {
-            // The visible preference still applies for the current page.
-          }
-        });
-      }
-
-      systemTheme.addEventListener('change', () => {
-        if (preference === 'system') applyThemeMode();
-      });
-
-      document.addEventListener('astro:before-swap', (event) => {
-        if (preference === 'system')
-          event.newDocument.documentElement.removeAttribute('data-theme');
-        else event.newDocument.documentElement.dataset.theme = preference;
-      });
-      document.addEventListener('astro:page-load', initializeThemeToggle);
-      initializeThemeToggle();
+      initializeHeaderControls();
     </script>
   </body>
 </html>

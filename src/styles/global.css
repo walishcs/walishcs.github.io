@@ -164,6 +164,7 @@ button:focus-visible {
   opacity: 1;
 }
 
+.header-icon-button,
 .theme-toggle {
   display: inline-grid;
   flex: 0 0 auto;
@@ -179,6 +180,7 @@ button:focus-visible {
   transition: background-color var(--duration-fast);
 }
 
+.header-icon-button:hover,
 .theme-toggle:hover {
   background: var(--color-neutral);
 }
@@ -419,6 +421,12 @@ button:focus-visible {
   gap: var(--spacing-4);
   padding-block: clamp(2.5rem, 6vw, 5rem);
   border-block-start: 1px solid var(--color-border);
+}
+
+.content-section:nth-of-type(n + 2),
+.year-group:nth-of-type(n + 2) {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 24rem;
 }
 
 .section-heading {
@@ -878,6 +886,8 @@ button:focus-visible {
 
 .site-footer {
   border-block-start: 1px solid var(--color-border);
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 12rem;
 }
 
 .footer-inner {

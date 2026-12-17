@@ -13,7 +13,18 @@ import {
 
 type PublicationEntry = CollectionEntry<'publications'>;
 
-export async function getPublishedPosts() {
+const shouldCache =
+  import.meta.env.PROD &&
+  (typeof process === 'undefined' || process.env.VITEST !== 'true');
+
+let cachedPublishedPosts: Promise<CollectionEntry<'blog'>[]> | null = null;
+let cachedProjects: Promise<CollectionEntry<'projects'>[]> | null = null;
+let cachedTalks: Promise<CollectionEntry<'talks'>[]> | null = null;
+let cachedActiveServices: Promise<CollectionEntry<'services'>[]> | null = null;
+let cachedNews: Promise<CollectionEntry<'news'>[]> | null = null;
+let cachedPublications: Promise<PublicationEntry[]> | null = null;
+
+async function loadPublishedPosts() {
   const posts = await getCollection('blog');
   return sortByDateDesc(
     filterPublished(posts, {
@@ -24,9 +35,19 @@ export async function getPublishedPosts() {
   );
 }
 
-export async function getProjects() {
+export function getPublishedPosts() {
+  if (!shouldCache) return loadPublishedPosts();
+  return (cachedPublishedPosts ??= loadPublishedPosts());
+}
+
+async function loadProjects() {
   const projects = await getCollection('projects');
   return sortByDateDesc(projects, (entry) => entry.data.startDate);
+}
+
+export function getProjects() {
+  if (!shouldCache) return loadProjects();
+  return (cachedProjects ??= loadProjects());
 }
 
 export async function getBlogSeriesNavigation(
@@ -38,12 +59,17 @@ export async function getBlogSeriesNavigation(
   );
 }
 
-export async function getTalks() {
+async function loadTalks() {
   const talks = await getCollection('talks');
   return sortByDateDesc(talks, (entry) => entry.data.date);
 }
 
-export async function getActiveServices() {
+export function getTalks() {
+  if (!shouldCache) return loadTalks();
+  return (cachedTalks ??= loadTalks());
+}
+
+async function loadActiveServices() {
   const services = await getCollection('services');
   return services
     .filter((entry) => entry.data.active)
@@ -53,14 +79,24 @@ export async function getActiveServices() {
     );
 }
 
-export async function getNews() {
+export function getActiveServices() {
+  if (!shouldCache) return loadActiveServices();
+  return (cachedActiveServices ??= loadActiveServices());
+}
+
+async function loadNews() {
   return sortByDateDesc(
     await getCollection('news'),
     (entry) => entry.data.date,
   );
 }
 
-export async function getPublications() {
+export function getNews() {
+  if (!shouldCache) return loadNews();
+  return (cachedNews ??= loadNews());
+}
+
+async function loadPublications() {
   const publications = await getCollection('publications');
   return [...publications].sort(
     (a, b) =>
@@ -69,6 +105,11 @@ export async function getPublications() {
         b.data.year as PublicationYear,
       ) || a.data.title.localeCompare(b.data.title),
   );
+}
+
+export function getPublications() {
+  if (!shouldCache) return loadPublications();
+  return (cachedPublications ??= loadPublications());
 }
 
 export async function getFeaturedPublications(limit = 3) {
